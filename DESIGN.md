@@ -78,4 +78,12 @@ El informe exportable reúne datos y resultados en HTML autónomo, con impresió
 
 La eliminación de experimentos permite deshacer. El restablecimiento es por método. La importación aplica los datos y la referencia de forma atómica tras validarlos, informa de la lectura y descarta respuestas de selecciones anteriores.
 
+## Ampliación del temario
+
+La navegación agrupa interpolación, derivación, integración, ecuaciones diferenciales y raíces. Simpson combinado conserva el comportamiento anterior; Simpson 1/3 y 3/8 aparecen por separado. Trapecio y las dos reglas compuestas permiten alternar entre archivo y función, con parámetros contextuales. Las EDO parten de condiciones iniciales y ocultan la fuente de archivo sin eliminarla.
+
+Euler y RK4 comparten controles para una ecuación o un sistema, ejemplos, referencia opcional, comparación y reproducción de pasos. Se reutilizan tipografía, tokens claros y oscuros, controles de 44 px, foco, validación y movimiento existentes. La tabla explica cada etapa y el valor principal permanece en el resultado final. Los sistemas usan un segundo eje para z y las funciones de integración representan sus propias muestras, sin reutilizar los puntos de otra fuente.
+
+Esta ampliación se verifica con 270 comprobaciones, incluidas siete con geometría real de Chart.js. La inspección visual en navegador continúa pendiente del acceso autorizado al origen local. Véase `docs/metodos-del-temario.md` para alcance y fuentes.
+
 Validación final de esta ampliación: **201 comprobaciones correctas**, incluidas las **121 de la auditoría numérica**, ahora sin fallos, y **13 escenarios nuevos de ejemplos, informes y recuperación**. Detector estático sin hallazgos. La inspección visual en navegador continúa pendiente del permiso del origen local. Esta versión sigue local hasta la aprobación de subida.

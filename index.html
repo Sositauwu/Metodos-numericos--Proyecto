@@ -23,6 +23,8 @@
     <script src="libs/chart.umd.js" defer></script>
     <script src="libs/gsap.min.js" defer></script>
     <script src="motion.js" defer></script>
+    <script src="curriculum-math.js" defer></script>
+    <script src="curriculum-ui.js" defer></script>
     <script src="app.js" defer></script>
     <script src="workbench.js" defer></script>
     <script src="report.js" defer></script>
@@ -142,7 +144,7 @@
             </button>
           </div>
           <div class="nav-group">
-            <h2>Derivación e integración</h2>
+            <h2>Derivación</h2>
             <button
               type="button"
               class="method-btn"
@@ -152,6 +154,9 @@
             >
               Diferencias centradas
             </button>
+          </div>
+          <div class="nav-group">
+            <h2>Integración</h2>
             <button
               type="button"
               class="method-btn"
@@ -168,8 +173,15 @@
               aria-pressed="false"
               onclick="runMethod('simpson', this)"
             >
-              Simpson 1/3 y 3/8
+              Simpson combinado
             </button>
+            <button type="button" class="method-btn" data-method="simpson13" aria-pressed="false" onclick="runMethod('simpson13', this)">Simpson 1/3 compuesto</button>
+            <button type="button" class="method-btn" data-method="simpson38" aria-pressed="false" onclick="runMethod('simpson38', this)">Simpson 3/8 compuesto</button>
+          </div>
+          <div class="nav-group">
+            <h2>Ecuaciones diferenciales</h2>
+            <button type="button" class="method-btn" data-method="euler" aria-pressed="false" onclick="runMethod('euler', this)">Euler</button>
+            <button type="button" class="method-btn" data-method="rk4" aria-pressed="false" onclick="runMethod('rk4', this)">Runge–Kutta 4</button>
           </div>
           <div class="nav-group">
             <h2>Búsqueda de raíces</h2>
@@ -331,6 +343,9 @@
                       <option value="runge_chebyshev">Runge · nodos de Chebyshev</option>
                       <option value="irregular_cubic">Integración · malla irregular</option>
                       <option value="newton_cycle">Newton · ciclo sin convergencia</option>
+                      <option value="course_flow">PDF · caudal en un canal</option>
+                      <option value="course_current">PDF · carga eléctrica</option>
+                      <option value="course_compression">PDF · trabajo de compresión</option>
                     </optgroup></select
                   ><button
                     type="button"
@@ -396,6 +411,40 @@
               </div>
             </div>
             <div class="params-bar" id="parameterPanel">
+              <div class="param-group" data-params="quadrature" hidden>
+                <label for="integrationSource">Integrar desde</label>
+                <select id="integrationSource"><option value="datos">Datos cargados</option><option value="funcion">Una función f(x)</option></select>
+              </div>
+              <div class="param-group function-param" data-params="quadratureFunction" hidden>
+                <label for="integrandExpr">Función a integrar f(x)</label>
+                <input id="integrandExpr" type="text" value="4*x*exp(-x^2)" autocomplete="off" spellcheck="false" aria-describedby="integrandHint" />
+                <small id="integrandHint">Admite x (o t), sin, cos, exp, ln, sqrt y potencias con ^. Escribe * para multiplicar.</small>
+              </div>
+              <div class="param-group" data-params="quadratureFunction" hidden><label for="integrationA">Límite a</label><input id="integrationA" type="number" step="any" value="0" /></div>
+              <div class="param-group" data-params="quadratureFunction" hidden><label for="integrationB">Límite b</label><input id="integrationB" type="number" step="any" value="1.5" /></div>
+              <div class="param-group" data-params="quadratureFunction" hidden><label for="integrationN">Subintervalos n</label><input id="integrationN" type="number" min="1" max="2000" step="1" value="6" /><small>n + 1 puntos equiespaciados. Máximo 2000 intervalos.</small></div>
+              <div class="param-group" data-params="quadrature" hidden><label for="integralReference">Integral de referencia, opcional</label><input id="integralReference" type="number" step="any" placeholder="Para comparar el error" /></div>
+              <div class="param-group" data-params="ode" hidden>
+                <label for="odeSystem">Tipo de problema</label>
+                <select id="odeSystem"><option value="scalar">Una ecuación y′ = f(x,y)</option><option value="system">Sistema de dos ecuaciones</option></select>
+              </div>
+              <div class="param-group curriculum-example" data-params="ode" hidden>
+                <label for="odeExample">Ejemplo de ecuación diferencial</label>
+                <select id="odeExample"><option value="exponential">Crecimiento exponencial</option><option value="oscillator">Oscilador del PDF</option><option value="rlc">Circuito RLC del PDF</option><option value="rc">Carga de un circuito RC</option></select>
+                <button type="button" id="loadOdeExample" class="text-button">Cargar ejemplo</button>
+              </div>
+              <div class="param-group function-param" data-params="ode" hidden>
+                <label for="odeF">y′ = f(x,y)</label><input id="odeF" type="text" value="y" autocomplete="off" spellcheck="false" aria-describedby="odeFunctionHint" />
+                <small id="odeFunctionHint">x es la variable independiente; también admite t. En un sistema puedes usar y y z en ambas ecuaciones.</small>
+              </div>
+              <div class="param-group function-param" data-params="odeSecond" hidden><label for="odeG">z′ = g(x,y,z)</label><input id="odeG" type="text" value="-4*y" autocomplete="off" spellcheck="false" /></div>
+              <div class="param-group" data-params="ode" hidden><label for="odeX0">Inicio x₀</label><input id="odeX0" type="number" step="any" value="0" /></div>
+              <div class="param-group" data-params="ode" hidden><label for="odeY0">Valor inicial y₀</label><input id="odeY0" type="number" step="any" value="1" /></div>
+              <div class="param-group" data-params="odeSecond" hidden><label for="odeZ0">Valor inicial z₀</label><input id="odeZ0" type="number" step="any" value="0" /></div>
+              <div class="param-group" data-params="ode" hidden><label for="odeEnd">Final de x</label><input id="odeEnd" type="number" step="any" value="1" /></div>
+              <div class="param-group" data-params="ode" hidden><label for="odeH">Tamaño de paso |h|</label><input id="odeH" type="number" min="0" step="any" value="0.1" /><small>El último paso se acorta si hace falta llegar al final. Máximo 2000 pasos.</small></div>
+              <div class="param-group function-param" data-params="ode" hidden><label for="odeExact">Referencia y(x), opcional</label><input id="odeExact" type="text" placeholder="Ej. exp(x)" autocomplete="off" spellcheck="false" /><small>Se dibuja y se compara con tu solución. Comprueba que corresponda a la ecuación y a la condición inicial.</small></div>
+              <p class="domain-note curriculum-note" data-params="ode" hidden>Este cálculo parte de una condición inicial. No utiliza el archivo de datos.</p>
               <div class="param-group" data-params="evaluation">
                 <label for="evalX">Evaluar en X</label
                 ><input

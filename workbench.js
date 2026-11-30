@@ -43,10 +43,11 @@
     }
     if (currentStep !== null && state.valid && $("stepPanel").open) {
       const step = state.iterations[currentStep];
-      const segment = state.method === "biseccion" ? [{ x: step.a, y: 0 }, { x: step.b, y: 0 }]
+      const segment = step.kind === "ode" ? [{ x: step.x0, y: step.y0 }, { x: step.x, y: step.y }]
+        : state.method === "biseccion" ? [{ x: step.a, y: 0 }, { x: step.b, y: 0 }]
         : state.method === "newton_raphson" ? [{ x: step.xk, y: step.fx }, { x: step.xNext, y: step.fx + step.dfx * (step.xNext - step.xk) }]
         : [{ x: step.x0, y: step.fx0 }, { x: step.x2, y: step.fx0 + (step.fx1 - step.fx0) / (step.x1 - step.x0) * (step.x2 - step.x0) }];
-      chart.data.datasets.push({ id: "tool-step-line", label: state.method === "biseccion" ? "Intervalo del paso" : "Recta del paso",
+      chart.data.datasets.push({ id: "tool-step-line", label: step.kind === "ode" ? "Avance del paso" : state.method === "biseccion" ? "Intervalo del paso" : "Recta del paso",
         data: segment, borderColor: contrast, backgroundColor: contrast, pointRadius: 3, borderWidth: 3, showLine: true, tension: 0 });
       chart.data.datasets.push({ id: "tool-step-point", label: "Estimación del paso " + step.k,
         data: [{ x: step.x, y: step.y }], borderColor: contrast, backgroundColor: contrast, pointRadius: 6, showLine: false });
@@ -75,7 +76,9 @@
     $("iterationPosition").textContent = step.k + " de " + state.iterations.length;
     $("previousIteration").disabled = currentStep === 0;
     $("nextIteration").disabled = currentStep === state.iterations.length - 1;
-    $("iterationDescription").textContent = (state.method === "biseccion"
+    $("iterationDescription").textContent = step.kind === "ode"
+      ? "Paso " + step.k + ": x = " + number(step.x) + ", y = " + number(step.y) + (step.z !== null ? ", z = " + number(step.z) : "") + ". h = " + number(step.h) + ". Las pendientes de la etapa están en la fila seleccionada de la tabla."
+      : (state.method === "biseccion"
       ? "Intervalo [" + number(step.a) + ", " + number(step.b) + "]. Punto medio: "
       : "Nueva estimación: ") + number(step.x) + ". Residuo g(x): " + number(step.y) + ". "
       + (state.method === "biseccion" ? "Cota de error: " : "Cambio |Δx|: ") + number(step.err) + ".";
@@ -133,7 +136,7 @@
       result.append(difference);
       if (first.exact !== null) {
         const error = document.createElement("p");
-        error.textContent = "Error absoluto respecto a la solución analítica de la demo: " + first.label + " = " + number(first.error) + "; " + comparison.label + " = " + number(comparison.error) + ".";
+        error.textContent = "Error absoluto respecto a " + (first.referenceLabel || "la solución analítica de la demo") + ": " + first.label + " = " + number(first.error) + "; " + comparison.label + " = " + number(comparison.error) + ".";
         result.append(error);
       }
       $("comparisonResult").append(result);
@@ -159,7 +162,7 @@
     $("nodeSlider").value = state.params?.nNodes || state.xs.length;
     $("allNodes").checked = state.params?.nNodes === 0;
     $("nodesHint").textContent = state.params?.nNodes ? state.params.nNodes + " nodos · grado " + (state.params.nNodes - 1) : "Todos: " + state.xs.length + " nodos";
-    const group = interpolation.includes(state.method) ? interpolation : ["trapecio", "simpson"].includes(state.method) ? ["trapecio", "simpson"] : roots.includes(state.method) ? roots : [];
+    const group = window.LabCurriculumUI?.comparisonGroup(state.method) || (interpolation.includes(state.method) ? interpolation : ["trapecio", "simpson"].includes(state.method) ? ["trapecio", "simpson"] : roots.includes(state.method) ? roots : []);
     const selected = $("compareMethod").value;
     $("compareMethod").replaceChildren();
     for (const method of group.filter((method) => method !== state.method)) {
@@ -174,7 +177,7 @@
     $("stepPanel").hidden = !state.valid || !state.iterations.length;
     $("iterationSlider").max = Math.max(1, state.iterations.length);
     $("saveExperiment").disabled = !state.valid || !storageAvailable;
-    $("resetParameters").disabled = ["trapecio", "simpson"].includes(state.method);
+    $("resetParameters").disabled = !window.LabCurriculumUI?.handles(state.method) && ["trapecio", "simpson"].includes(state.method);
     if ($("stepPanel").open && state.valid && state.iterations.length) selectStep(0);
     refreshComparison();
   }

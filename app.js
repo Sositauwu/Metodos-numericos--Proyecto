@@ -10,6 +10,7 @@ if (typeof Chart !== "undefined" && Chart.defaults) {
 
 let primaryResult = null;
 function resultUnit(kind = "value") {
+  if (window.LabCurriculumUI?.handles(currentMethod)) return window.LabCurriculumUI.unit(currentMethod);
   const unitOf = (name) => /\(([^)]+)\)/.exec(name)?.[1] || "";
   const x = unitOf(colXName),
     y = unitOf(colYName);
@@ -427,6 +428,24 @@ const A_CUBIC = { label: "f(x) = x³", f: (x) => x ** 3, df: (x) => 3 * x * x, F
 const A_CYCLE = { label: "f(x) = x³−2x+2", f: (x) => x ** 3 - 2 * x + 2, df: (x) => 3 * x * x - 2, F: (x) => x ** 4 / 4 - x * x + 2 * x };
 const exampleRows = (xs, fn) => [["X", "f(X)"], ...xs.map((x) => [x, fn(x)])];
 Object.assign(DEMO_SETS, {
+  course_flow: {
+    analytic: { label: "v(x) = x − x²/4", f: (x) => x - x * x / 4, df: (x) => 1 - x / 2, F: (x) => x * x / 2 - x ** 3 / 12 },
+    rows: [["Distancia (m)", "Velocidad (m/s)"], [0, 0], [0.5, 0.4375], [1, 0.75], [1.5, 0.9375], [2, 1]],
+    method: "simpson13", params: { integrationSource: "datos", integralReference: "" },
+    guide: "Ejercicio de integración del PDF: cinco puntos, cuatro subintervalos de 0,5 m. Compara Trapecio y Simpson 1/3 con 4/3. El resultado es caudal por unidad de profundidad, con unidades m²/s. Simpson 3/8 no admite n = 4.",
+  },
+  course_current: {
+    analytic: { label: "i(t) = 4t·exp(−t²)", f: (x) => 4 * x * Math.exp(-x * x), df: (x) => 4 * Math.exp(-x * x) * (1 - 2 * x * x), F: (x) => -2 * Math.exp(-x * x) },
+    rows: [["Tiempo (s)", "Corriente (A)"], ...Array.from({ length: 7 }, (_, i) => { const x = i / 4; return [x, 4 * x * Math.exp(-x * x)]; })],
+    method: "simpson13", params: { integrationSource: "datos", integralReference: "" },
+    guide: "Ejercicio del PDF: integra i(t) = 4t·exp(−t²) entre 0 y 1,5 s con n = 6. Ambas reglas de Simpson son aplicables. La carga exacta es 2·(1−exp(−2,25)) C. También puedes introducir esta función en «Integrar desde: Una función».",
+  },
+  course_compression: {
+    analytic: null,
+    rows: [["Volumen (L)", "Presión (kPa)"], ...[300.2, 242.1, 201.5, 169.8, 151, 134.3, 120.8, 107.9, 99.1, 93.4, 86.2, 79.5, 75.1].map((y, i) => [1 + i / 4, y])],
+    method: "simpson38", params: { integrationSource: "datos", integralReference: "" },
+    guide: "Datos de la bomba del PDF: 13 puntos y 12 subintervalos de 0,25 L. Compara las tres reglas sin atribuir al ruido un error exacto desconocido. La integral de 1 a 4 L tiene unidades kPa·L = J; recorrer la compresión de 4 a 1 L invierte su signo.",
+  },
   runge_uniform: {
     analytic: A_RUNGE, rows: exampleRows(Array.from({ length: 21 }, (_, i) => -1 + i / 10), A_RUNGE.f),
     method: "lagrange", params: { evalX: 0.95, nNodes: 0, targetY: 0.5 },
@@ -457,7 +476,7 @@ function currentDemo() {
 function loadDemoCircuitData() {
   cancelPendingImport();
   const demo = currentDemo();
-  const defaults = { evalX: 1, targetY: 3, rootTol: 0.0001, rootA: "", rootB: "", fExpr: "", nNodes: Math.min(5, demo.rows.length - 1), ...demo.params };
+  const defaults = { evalX: 1, targetY: 3, rootTol: 0.0001, rootA: "", rootB: "", fExpr: "", nNodes: Math.min(5, demo.rows.length - 1), ...(window.LabCurriculumUI ? { integrationSource: "datos", integralReference: "" } : {}), ...demo.params };
   Object.entries(defaults).forEach(([id, value]) => { $(id).value = value; });
   if (demo.method) currentMethod = demo.method;
   const label = $("demoSelect").selectedOptions[0].textContent;
@@ -1031,15 +1050,20 @@ const METHOD_NAMES = {
   splines: "Splines cúbicos", derivadas: "Diferencias centradas", trapecio: "Regla del trapecio",
   simpson: "Simpson 1/3 y 3/8", grafico: "Método gráfico", biseccion: "Bisección",
   newton_raphson: "Newton-Raphson", secante: "Secante",
+  simpson13: "Simpson 1/3 compuesto", simpson38: "Simpson 3/8 compuesto",
+  euler: "Euler", rk4: "Runge–Kutta 4",
 };
-const PARAM_IDS = ["evalX", "nNodes", "targetY", "rootTol", "rootA", "rootB", "fExpr"];
+const BASE_PARAM_IDS = ["evalX", "nNodes", "targetY", "rootTol", "rootA", "rootB", "fExpr"];
+const PARAM_IDS = [...BASE_PARAM_IDS, ...(window.LabCurriculumUI?.ids || [])];
 function activeParamIds(method) {
+  if (window.LabCurriculumUI?.handles(method)) return window.LabCurriculumUI.paramIds(method);
   if (["lagrange", "newton_dd", "matricial"].includes(method)) return ["evalX", "nNodes"];
   if (["splines", "derivadas"].includes(method)) return ["evalX"];
   if (["grafico", "biseccion", "newton_raphson", "secante"].includes(method)) return ["targetY", "rootTol", "rootA", "rootB", "fExpr"];
   return [];
 }
 function getParams() {
+  if (window.LabCurriculumUI?.handles(currentMethod)) return window.LabCurriculumUI.params(currentMethod);
   const errors = [];
   PARAM_IDS.forEach((id) => {
     $(id).removeAttribute("aria-invalid");
@@ -1163,6 +1187,7 @@ const METHOD_GUIDES = {
 };
 
 function showTheory(methodName) {
+  if (window.LabCurriculumUI?.handles(methodName)) { window.LabCurriculumUI.theory(methodName); return; }
   const explanation = methodName === "derivadas" && xData.length === 2
     ? "Con dos datos, estima el cambio de Y por cada unidad de X usando la pendiente de la recta que los une. La misma pendiente se muestra en ambos extremos."
     : METHOD_GUIDES[methodName] || "";
@@ -1254,6 +1279,14 @@ function downloadResultsExcel() {
     return;
   }
   const wb = XLSX.utils.book_new();
+  if (window.LabCurriculumUI?.handles(currentMethod)) {
+    const data = practiceReportData();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Método", data.title], ["Fuente", data.source], ["Resultado", data.primary.value], ["Magnitud", data.primary.label], ["Unidad", data.primary.unit], ...data.params]), "Resumen");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data.calculations), "Tabla del método");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data.data), "Datos");
+    XLSX.writeFile(wb, `resultados_${currentMethod}.xlsx`);
+    return;
+  }
   const resumen = [
     ["Método", $("methodTitle").textContent],
     ["Resultado", $("methodSummary").textContent],
@@ -1503,13 +1536,14 @@ function runMethodCore(methodName) {
     interpolation,
     evaluation: interpolation || methodName === "derivadas",
     roots,
+    ...(window.LabCurriculumUI?.visibility(methodName) || {}),
   };
   document.querySelectorAll("[data-params]").forEach((group) => {
     group.hidden = !visibility[group.dataset.params];
   });
-  $("domainNote").hidden = interpolation || roots || methodName === "derivadas";
+  $("domainNote").hidden = interpolation || roots || methodName === "derivadas" || !!window.LabCurriculumUI?.handles(methodName);
   $("recalculate").hidden =
-    !interpolation && !roots && methodName !== "derivadas";
+    !interpolation && !roots && methodName !== "derivadas" && !window.LabCurriculumUI?.handles(methodName);
   $("methodCategory").textContent = interpolation
     ? "Interpolación"
     : roots
@@ -1517,6 +1551,7 @@ function runMethodCore(methodName) {
       : methodName === "derivadas"
         ? "Derivación numérica"
         : "Integración numérica";
+  window.LabCurriculumUI?.surface(methodName);
 
   $("workspace").style.display = "block";
   $("convContainer").style.display = "none";
@@ -1533,6 +1568,7 @@ function runMethodCore(methodName) {
     lastTable = null;
     return false;
   }
+  if (window.LabCurriculumUI?.handles(methodName)) return window.LabCurriculumUI.run(methodName, P);
   const { xEval, yRef, tol, rA, rB } = P;
 
   const splines = buildNaturalCubicSplines(xData, yData);
@@ -2254,8 +2290,8 @@ function drawChart(options) {
   if (!options.hideRawY) {
     datasets.push({
       id: "observations",
-      label: `Datos Experimentales / Simulados (${colYName})`,
-      data: xData.map((x, i) => ({ x, y: yData[i] })),
+      label: options.rawLabel || `Datos Experimentales / Simulados (${colYName})`,
+      data: options.rawPoints || xData.map((x, i) => ({ x, y: yData[i] })),
       backgroundColor: "#bd5853",
       borderColor: "#bd5853",
       pointRadius: 3.5,
@@ -2398,7 +2434,7 @@ function drawChart(options) {
                 grid: { drawOnChartArea: false },
                 title: {
                   display: true,
-                  text: "f'(x) (derivada)",
+                  text: options.secondaryAxisTitle || "f'(x) (derivada)",
                   font: { weight: "bold" },
                 },
               },
@@ -2438,7 +2474,7 @@ function onParamChange() {
     runMethod(currentMethod);
   }, 350);
 }
-["evalX", "targetY", "rootTol", "nNodes", "rootA", "rootB", "fExpr"].forEach(
+PARAM_IDS.forEach(
   (id) => {
     $(id).addEventListener("input", onParamChange);
     $(id).addEventListener("change", onParamChange);
@@ -2609,6 +2645,8 @@ function iterateRoot(method, { g, dg, br, rA, rB, xMin, xMax, tol, yRef = 0 }) {
 }
 function computeComparison(method) {
   if (!lastRunValid) throw new Error("Corrige los parámetros antes de comparar.");
+  const curriculumGroup = window.LabCurriculumUI?.comparisonGroup(currentMethod);
+  if (curriculumGroup?.includes(method)) return window.LabCurriculumUI.compare(method);
   const polynomial = ["lagrange", "newton_dd", "matricial"];
   const interpolation = [...polynomial, "splines"];
   const roots = ["biseccion", "newton_raphson", "secante"];
@@ -2662,7 +2700,8 @@ function captureExperiment() {
     demo: currentAnalytic ? currentDemoKey : null };
 }
 function restoreExperiment(snapshot) {
-  if (!snapshot || snapshot.version !== 1 || !Object.hasOwn(METHOD_NAMES, snapshot.method) || !Array.isArray(snapshot.xs) || !Array.isArray(snapshot.ys) || snapshot.xs.length < 2 || snapshot.xs.length > 20000 || snapshot.xs.length !== snapshot.ys.length || !snapshot.xs.every((x, i) => Number.isFinite(x) && (i === 0 || x - snapshot.xs[i - 1] > 1e-12)) || !snapshot.ys.every(Number.isFinite) || !snapshot.params || !PARAM_IDS.every((id) => typeof snapshot.params[id] === "string" && snapshot.params[id].length <= 1000)) throw new Error("El experimento guardado no tiene un formato válido.");
+  const needsCourseParams = ["euler", "rk4", "simpson13", "simpson38"].includes(snapshot?.method);
+  if (!snapshot || snapshot.version !== 1 || !Object.hasOwn(METHOD_NAMES, snapshot.method) || !Array.isArray(snapshot.xs) || !Array.isArray(snapshot.ys) || snapshot.xs.length < 2 || snapshot.xs.length > 20000 || snapshot.xs.length !== snapshot.ys.length || !snapshot.xs.every((x, i) => Number.isFinite(x) && (i === 0 || x - snapshot.xs[i - 1] > 1e-12)) || !snapshot.ys.every(Number.isFinite) || !snapshot.params || !BASE_PARAM_IDS.every((id) => typeof snapshot.params[id] === "string" && snapshot.params[id].length <= 1000) || !PARAM_IDS.every((id) => snapshot.params[id] === undefined || typeof snapshot.params[id] === "string" && snapshot.params[id].length <= 1000) || needsCourseParams && window.LabCurriculumUI && !window.LabCurriculumUI.paramIds(snapshot.method, snapshot.params).every((id) => typeof snapshot.params[id] === "string")) throw new Error("El experimento guardado no tiene un formato válido.");
   cancelPendingImport();
   clearTimeout(debounceTimer);
   xData = [...snapshot.xs]; yData = [...snapshot.ys];
@@ -2677,7 +2716,7 @@ function restoreExperiment(snapshot) {
     $("demoSelect").value = snapshot.demo; currentAnalytic = demo.analytic; currentDemoKey = snapshot.demo;
   }
   $("demoObservation").textContent = demo && currentDemoKey ? demo.guide || "" : "";
-  PARAM_IDS.forEach((id) => { $(id).value = snapshot.params[id]; });
+  PARAM_IDS.forEach((id) => { $(id).value = snapshot.params[id] ?? window.LabCurriculumUI?.defaults[id] ?? ""; });
   $("sourceName").textContent = String(snapshot.source || "Experimento restaurado").slice(0, 180);
   $("dataStatus").textContent = xData.length + " puntos · experimento restaurado";
   renderRawDataTable();
@@ -2686,6 +2725,7 @@ function restoreExperiment(snapshot) {
 }
 function practiceReportData() {
   if (!lastRunValid) throw new Error("Corrige los parámetros antes de generar el informe.");
+  if (window.LabCurriculumUI?.handles(currentMethod)) return window.LabCurriculumUI.report();
   return {
     method: currentMethod, title: $("methodTitle").textContent,
     source: $("sourceName").textContent, observation: $("demoObservation").textContent,
@@ -2705,7 +2745,7 @@ function practiceReportData() {
 }
 window.NumericalLab = {
   names: METHOD_NAMES,
-  state: () => ({ method: currentMethod, valid: lastRunValid, params: P, xs: [...xData], ys: [...yData], selected: P ? pickNodes(P.xEval) : null, primary: primaryResult, iterations: lastIterations, chart: chartInstance, convergence: convChartInstance }),
+  state: () => ({ method: currentMethod, valid: lastRunValid, params: P, xs: [...xData], ys: [...yData], selected: P ? pickNodes(P.xEval) : null, primary: primaryResult, iterations: lastIterations, chart: chartInstance, convergence: $("convContainer").style.display === "none" ? null : convChartInstance }),
   compare: computeComparison,
   capture: captureExperiment,
   restore: restoreExperiment,
@@ -2717,7 +2757,7 @@ window.NumericalLab = {
     if (deferred) onParamChange(); else runMethod(currentMethod);
   },
   reset: () => {
-    const defaults = { evalX: (xData[0] + xData.at(-1)) / 2, nNodes: Math.min(5, xData.length), targetY: (Math.min(...yData) + Math.max(...yData)) / 2, rootTol: 0.0001, rootA: "", rootB: "", fExpr: "" };
+    const defaults = { evalX: (xData[0] + xData.at(-1)) / 2, nNodes: Math.min(5, xData.length), targetY: (Math.min(...yData) + Math.max(...yData)) / 2, rootTol: 0.0001, rootA: "", rootB: "", fExpr: "", ...(window.LabCurriculumUI?.defaults || {}) };
     clearTimeout(debounceTimer);
     activeParamIds(currentMethod).forEach((id) => { $(id).value = defaults[id]; });
     runMethod(currentMethod);

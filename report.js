@@ -50,7 +50,7 @@
 ${comparison}
 <section><h2>Gráficas</h2><p>Vista al exportar. El resultado destacado corresponde al cálculo final.${context.step ? " La gráfica incluye el paso seleccionado: " + escape(context.step) : ""}</p>${images.join("")}</section>
 <section><h2>Cálculos e iteraciones</h2><p>Las tablas conservan los valores numéricos, sin el redondeo visual de la aplicación.</p>${table(data.calculations)}</section>
-<section><h2>Datos originales</h2>${table(data.data)}</section>
+<section><h2>${escape(data.dataHeading || "Datos originales")}</h2>${table(data.data)}</section>
 <footer>Informe generado localmente en el navegador. Las oscilaciones de interpolación, el condicionamiento y la no convergencia deben interpretarse según las hipótesis de cada método.</footer>
 </main></body></html>`;
     return { html, method: data.method };

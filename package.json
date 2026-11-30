@@ -4,8 +4,8 @@
   "private": true,
   "description": "Laboratorio de métodos numéricos FIEE UNMSM",
   "scripts": {
-    "test": "node test.js && node motion.test.js && node chart.test.js && node theme.test.js && node workbench.test.js && node numerical-audit.test.js && node contributions.test.js",
-    "check": "node --check app.js && node --check motion.js && node --check theme.js && node --check workbench.js && node --check report.js"
+    "test": "node test.js && node motion.test.js && node chart.test.js && node theme.test.js && node workbench.test.js && node numerical-audit.test.js && node contributions.test.js && node curriculum-math.test.js && node curriculum-ui.test.js",
+    "check": "node --check app.js && node --check motion.js && node --check theme.js && node --check workbench.js && node --check report.js && node --check curriculum-math.js && node --check curriculum-ui.js"
   },
   "devDependencies": {
     "jsdom": "^30.1.3"

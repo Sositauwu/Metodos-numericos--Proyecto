@@ -29,7 +29,8 @@ Los archivos CSV pueden usar coma, punto y coma o tabulación como separador. Se
 
 - **Interpolación:** Lagrange, diferencias divididas de Newton, método matricial de Vandermonde y splines cúbicos naturales.
 - **Derivación:** diferencias finitas centradas de orden O(h²), con fórmulas unilaterales en los extremos.
-- **Integración:** trapecio compuesto y Simpson 1/3, con 3/8 para un número impar de subintervalos y estimaciones de error donde aplican.
+- **Integración:** trapecio compuesto, Simpson combinado, Simpson 1/3 compuesto y Simpson 3/8 compuesto. Las reglas independientes de Simpson requieren una malla uniforme y el número de intervalos apropiado.
+- **Ecuaciones diferenciales:** Euler explícito y Runge–Kutta clásico de cuarto orden (RK4), para una ecuación o un sistema de dos ecuaciones de primer orden.
 - **Raíces de f(x) − Yref = 0:** gráfico, bisección, Newton-Raphson y secante.
 
 Para raíces se puede introducir una función exacta, por ejemplo `5*(1-exp(-x/1.2))`. Si se deja vacía, se utiliza el spline de los datos. El dominio sigue siendo el intervalo X de los datos.
@@ -48,7 +49,7 @@ npm test
 
 También puedes usar `pnpm install --frozen-lockfile`, `pnpm check` y `pnpm test`; se incluye `pnpm-lock.yaml`.
 
-Las 39 comprobaciones verifican integración polinómica, equivalencia entre interpoladores, derivación en mallas no uniformes, validación de funciones y convergencia de raíces. También comprueban que la cifra protagonista corresponda al cálculo y se limpie cuando no hay raíz. Cuatro pruebas adicionales de GSAP verifican cambios rápidos de estado y movimiento reducido. Tres pruebas con Chart.js real comprueban coordenadas intermedias, llegada al punto final y desactivación de la transición.
+Las 270 comprobaciones cubren los quince métodos, validación de expresiones y parámetros, conservación de resultados, sesiones e informes. Siete pruebas usan Chart.js real para verificar coordenadas, transiciones, comparación y ejes. Las nuevas pruebas contrastan Euler y RK4 con soluciones analíticas y con los ejemplos del curso, comprueban su orden de convergencia y conservan los casos de inestabilidad o falta de convergencia que forman parte del aprendizaje.
 
 ## Estructura
 
@@ -56,6 +57,8 @@ Las 39 comprobaciones verifican integración polinómica, equivalencia entre int
 index.html       Interfaz y contenido institucional
 style.css        Sistema visual y adaptación a móvil
 app.js           Métodos numéricos, importación, gráficas y controles
+curriculum-math.js Expresiones matemáticas, fórmulas compuestas y Euler/RK4
+curriculum-ui.js   Parámetros, ejemplos y presentación de los métodos del temario
 motion.js        Transiciones GSAP y accesibilidad del movimiento
 libs/            Chart.js y SheetJS locales
 assets/          Escudos, favicon y tipografía con licencia
@@ -100,3 +103,13 @@ En **Cambiar datos → Ejemplos didácticos** puedes cargar:
 Puedes **deshacer la última eliminación** de un experimento. **Restablecer parámetros del método** modifica únicamente los campos que ese método utiliza. La lectura de archivos muestra su estado, conserva el análisis anterior cuando un archivo es inválido y respeta la última selección.
 
 La suite `pnpm test` incluye las 121 comprobaciones numéricas de la auditoría y los casos de regresión de raíces, selección de nodos, ejemplos, guardado e informes.
+
+## Métodos de los PDF del curso
+
+En **Integración**, Trapecio, Simpson 1/3 compuesto y Simpson 3/8 compuesto permiten elegir entre los datos cargados y una función escrita. Con una función, indica límites y número de subintervalos `n`; la aplicación genera `n + 1` muestras uniformes. Puedes invertir los límites para obtener la integral con el signo contrario. La referencia numérica opcional permite comparar errores absolutos y relativos. La versión anterior permanece disponible como **Simpson combinado** y admite su tratamiento de mallas irregulares.
+
+En **Ecuaciones diferenciales**, define `y′ = f(x,y)`, la condición inicial, el final y un paso positivo. Para una EDO de segundo orden, selecciona **Sistema de dos ecuaciones**, escribe `y′ = z` y la ecuación para `z′`. Todas las componentes se actualizan simultáneamente. El último paso se reduce, si es necesario, para llegar exactamente al final. Se admiten hasta 2000 pasos y también integración hacia atrás.
+
+Puedes cargar el oscilador y el circuito RLC del PDF desde esa sección. La gráfica muestra `y` y, cuando corresponde, `z` en un eje independiente. **Comparar métodos** contrasta Euler con RK4 sobre el mismo problema. **Ver paso a paso** recorre las etapas registradas y sus pendientes, mientras el resultado principal conserva el valor final. Una referencia `y(x)` opcional permite estudiar el error, sin afirmar una verificación simbólica de la ecuación.
+
+Los ejemplos de datos incluyen el caudal, la carga eléctrica y la compresión de la bomba del PDF de integración. Las exportaciones y los experimentos guardados incluyen los parámetros nuevos. Consulta [el detalle de implementación y verificación](docs/metodos-del-temario.md).

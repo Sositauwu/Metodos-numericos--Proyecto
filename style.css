@@ -1689,6 +1689,16 @@ noscript {
 .selected-iteration { background: var(--soft); }
 .selected-iteration td { color: var(--ink); font-weight: 700; }
 .param-group .field-error { color: var(--error-ink); font-size: 12px; }
+
+/* Course parameters use the same controls and tokens in both themes. */
+.param-group select { width: 100%; font: inherit; font-size: 14px; }
+.curriculum-example { flex-basis: 290px; }
+.curriculum-example .text-button { margin-top: 8px; }
+.curriculum-note { flex-basis: 100%; margin: 0; padding: 0; }
+.params-bar .param-group.function-param { max-width: 100%; }
+@media (max-width: 600px) {
+  .curriculum-example { flex-basis: 100%; }
+}
 input[aria-invalid="true"] { border-color: var(--error-ink); }
 .chart-stale-note { display: none; padding: 0 24px 12px; font-size: 12px; color: var(--error-ink); }
 .chart-panel[data-stale="true"] .chart-stale-note { display: block; }
